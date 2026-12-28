@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<title>🔒 통합 리서치 커맨드센터</title>
+<style>
+:root {
+  --bg:#f3f5f8; --bg2:#e7ecf6; --card:#ffffff; --text:#14161a; --muted:#596273; --faint:#8a93a1;
+  --line:#dde2eb; --field:#f7f8fb; --field-line:#cfd6e3; --accent:#1f5fe0; --accent-text:#ffffff;
+  --err:#b42318; --err-bg:#fdecea; --info:#1b4fd8; --info-bg:#eaf1fe;
+  --shadow:0 18px 50px rgba(20,30,60,.13); --ring:0 0 0 3px rgba(31,95,224,.25);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#0c0f13; --bg2:#141b24; --card:#171c23; --text:#eef1f6; --muted:#a6afbd; --faint:#7e8795;
+    --line:#2a323d; --field:#11161c; --field-line:#394454; --accent:#4c8dff; --accent-text:#0b1220;
+    --err:#ff9c94; --err-bg:#3a1512; --info:#9cc0ff; --info-bg:#15233b;
+    --shadow:0 18px 50px rgba(0,0,0,.45); --ring:0 0 0 3px rgba(76,141,255,.35);
+  }
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "Malgun Gothic", sans-serif;
+  color: var(--text);
+  background: radial-gradient(1200px 600px at 50% -10%, var(--bg2), var(--bg) 62%) fixed;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; min-height: 100dvh; padding: 24px 16px;
+  -webkit-font-smoothing: antialiased; line-height: 1.5;
+}
+.wrap { width: 100%; max-width: 420px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+  padding: 26px 24px 22px; box-shadow: var(--shadow);
+}
+h1 { font-size: 22px; line-height: 1.3; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 800; }
+.sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+.pwrow { position: relative; }
+label.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#pw {
+  width: 100%; height: 50px; padding: 0 70px 0 14px; font-size: 16px; color: var(--text);
+  background: var(--field); border: 1px solid var(--field-line); border-radius: 12px; outline: none;
+  -webkit-appearance: none; appearance: none;
+}
+#pw:focus { border-color: var(--accent); box-shadow: var(--ring); }
+#pw:disabled { opacity: .6; }
+#toggle {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%); height: 38px; min-width: 56px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--accent);
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+#toggle:hover { background: var(--info-bg); }
+.remember { display: flex; align-items: center; gap: 8px; margin: 14px 0 2px; font-size: 14px; cursor: pointer; user-select: none; }
+.remember input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+.hint { color: var(--faint); font-size: 12px; margin: 0 0 16px; }
+button.primary {
+  width: 100%; height: 50px; border: 0; border-radius: 12px; background: var(--accent); color: var(--accent-text);
+  font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 4px;
+}
+button.primary:hover:not(:disabled) { filter: brightness(1.06); }
+button.primary:disabled { opacity: .65; cursor: default; }
+.msg { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+.msg.err { color: var(--err); background: var(--err-bg); }
+.msg.info { color: var(--info); background: var(--info-bg); }
+.foot { text-align: center; color: var(--faint); font-size: 11.5px; margin: 16px 2px 0; letter-spacing: .01em; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <form id="gate" class="card" autocomplete="off" novalidate>
+    <h1>🔒 통합 리서치 커맨드센터</h1>
+    <p class="sub">비밀번호를 입력하면 대시보드가 열립니다.</p>
+    <div class="pwrow">
+      <label class="sr" for="pw">비밀번호</label>
+      <input id="pw" name="pw" type="password" inputmode="text" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="비밀번호">
+      <button id="toggle" type="button" aria-label="비밀번호 표시" aria-pressed="false">표시</button>
+    </div>
+    <label class="remember" for="remember">
+      <input id="remember" type="checkbox">
+      <span>이 브라우저에서 기억하기</span>
+    </label>
+    <p class="hint">공용 PC에서는 체크를 해제하세요.</p>
+    <button id="open" class="primary" type="submit">열기</button>
+    <p id="msg" class="msg" role="alert" aria-live="polite" hidden></p>
+    <noscript><p class="msg err">이 페이지를 열려면 JavaScript가 필요합니다.</p></noscript>
+  </form>
+  <p class="foot">AES-256-GCM · PBKDF2-SHA256 · 클라이언트 측 암호화</p>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  var BUILD = '20261227-f2c3f392';
+  var MAGIC = 'RHUB1';
+  var HEADER_LEN = 78;
+  var TAG_LEN = 16;
+  var SESSION_KEY = 'rhub_key_session_v1';
+  var LOCAL_KEY = 'rhub_key_v1';
+
+  var state = { keyB64: null, busy: false };
+  var appBuf = null;
+
+  function $(id) { return document.getElementById(id); }
+
+  function b64enc(ab) {
+    var u = ab instanceof Uint8Array ? ab : new Uint8Array(ab);
+    var s = '', CH = 0x2000;
+    for (var i = 0; i < u.length; i += CH) {
+      s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+    }
+    return btoa(s);
+  }
+  function b64dec(str) {
+    var bin = atob(str), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function arrBuf(u) {
+    if (u.byteOffset === 0 && u.byteLength === u.buffer.byteLength) return u.buffer;
+    return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength);
+  }
+
+  function parseContainer(buf) {
+    var u = new Uint8Array(buf);
+    if (u.length < HEADER_LEN + TAG_LEN) throw new Error('container too short');
+    for (var i = 0; i < MAGIC.length; i++) {
+      if (u[i] !== MAGIC.charCodeAt(i)) throw new Error('bad magic');
+    }
+    var dv = new DataView(buf);
+    var flags = u[5];
+    var iterations = dv.getUint32(6);
+    var hi = dv.getUint32(38), lo = dv.getUint32(42);
+    return {
+      flags: flags,
+      iterations: iterations,
+      salt: u.slice(10, 26),
+      iv: u.slice(26, 38),
+      plen: hi * 4294967296 + lo,
+      sha: u.slice(46, 78),
+      header: u.slice(0, HEADER_LEN),
+      cipher: u.slice(HEADER_LEN)
+    };
+  }
+
+  function authError() {
+    var e = new Error('GCM authentication failed');
+    e.auth = true;
+    return e;
+  }
+
+  async function importPasswordKey(pass) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  }
+
+  async function deriveKeyB64(passKey, salt, iterations) {
+    var bits = await crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+      passKey, 256
+    );
+    return b64enc(bits);
+  }
+
+  async function decryptContainer(buf, keyB64) {
+    var c = parseContainer(buf);
+    var key = await crypto.subtle.importKey('raw', b64dec(keyB64), { name: 'AES-GCM' }, false, ['decrypt']);
+    var pt;
+    try {
+      pt = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: arrBuf(c.iv), additionalData: arrBuf(c.header), tagLength: 128 },
+        key, arrBuf(c.cipher)
+      );
+    } catch (e0) {
+      throw authError();
+    }
+    var out = pt;
+    if (c.flags & 1) {
+      if (typeof DecompressionStream === 'undefined') {
+        var ce = new Error('DecompressionStream unavailable');
+        ce.unsupported = true;
+        throw ce;
+      }
+      var stream = new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'));
+      out = await new Response(stream).arrayBuffer();
+    } else if (c.flags & ~1) {
+      throw new Error('unsupported flags');
+    }
+    if (out.byteLength !== c.plen) throw new Error('length mismatch');
+    var digest = new Uint8Array(await crypto.subtle.digest('SHA-256', out));
+    var diff = 0;
+    for (var i = 0; i < 32; i++) diff |= digest[i] ^ c.sha[i];
+    if (diff !== 0) throw new Error('sha256 mismatch');
+    return { c: c, bytes: new Uint8Array(out) };
+  }
+
+  async function fetchBytes(url) {
+    var res = await fetch(url);
+    if (!res.ok) { var e = new Error('HTTP ' + res.status); e.net = true; throw e; }
+    return res.arrayBuffer();
+  }
+
+  function getAppBuf() {
+    if (!appBuf) {
+      appBuf = fetchBytes('app.enc?v=' + encodeURIComponent(BUILD)).catch(function (e) { appBuf = null; throw e; });
+    }
+    return appBuf;
+  }
+
+  // 앱(커맨드센터)에서 하위 대시보드를 열 때만 호출되는 지연 복호화 진입점
+  async function decryptSub(src) {
+    if (!state.keyB64) throw new Error('locked');
+    var s = String(src || '');
+    if (!/^sub\/[A-Za-z0-9._-]+\.js$/.test(s)) throw new Error('bad sub path');
+    var url = s.replace(/\.js$/, '.enc') + '?v=' + encodeURIComponent(BUILD);
+    var buf = await fetchBytes(url);
+    var res = await decryptContainer(buf, state.keyB64);
+    return new TextDecoder('utf-8').decode(res.bytes);
+  }
+
+  window.__HUB_CRYPTO = {
+    build: BUILD,
+    isUnlocked: function () { return !!state.keyB64; },
+    decryptSub: decryptSub
+  };
+
+  function mount(htmlText) {
+    document.open();
+    document.write(htmlText);
+    document.close();
+  }
+
+  function loadSaved() {
+    var raw = null, where = null;
+    try { raw = sessionStorage.getItem(SESSION_KEY); if (raw) where = 'session'; } catch (e0) {}
+    if (!raw) { try { raw = localStorage.getItem(LOCAL_KEY); if (raw) where = 'local'; } catch (e1) {} }
+    if (!raw) return null;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || o.v !== 1 || !o.key || !o.salt) return null;
+      o.where = where;
+      return o;
+    } catch (e2) { return null; }
+  }
+  function saveSaved(keyB64, c, remember) {
+    var rec = JSON.stringify({ v: 1, key: keyB64, salt: b64enc(c.salt), iter: c.iterations, build: BUILD });
+    try { sessionStorage.setItem(SESSION_KEY, rec); } catch (e0) {}
+    try {
+      if (remember) localStorage.setItem(LOCAL_KEY, rec);
+      else localStorage.removeItem(LOCAL_KEY);
+    } catch (e1) {}
+  }
+  function clearSaved() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e0) {}
+    try { localStorage.removeItem(LOCAL_KEY); } catch (e1) {}
+  }
+
+  var msgEl, pwEl, toggleEl, rememberEl, openEl, gateEl;
+
+  function showMsg(text, kind) {
+    msgEl.textContent = text;
+    msgEl.className = 'msg ' + (kind || 'err');
+    msgEl.hidden = false;
+  }
+  function hideMsg() { msgEl.hidden = true; msgEl.textContent = ''; }
+  function setBusy(b) {
+    state.busy = b;
+    openEl.disabled = b;
+    openEl.textContent = b ? '여는 중…' : '열기';
+    pwEl.disabled = b;
+  }
+
+  async function unlockWithPassword(pass, remember) {
+    if (state.busy) return;
+    if (!pass) { showMsg('비밀번호를 입력해 주세요', 'err'); try { pwEl.focus(); } catch (e0) {} return; }
+    setBusy(true); hideMsg();
+    try {
+      var buf = await getAppBuf();
+      var peek = parseContainer(buf);
+      var passKey = await importPasswordKey(pass);
+      var keyB64 = await deriveKeyB64(passKey, peek.salt, peek.iterations);
+      var res = await decryptContainer(buf, keyB64);
+      state.keyB64 = keyB64;
+      saveSaved(keyB64, res.c, remember);
+      mount(new TextDecoder('utf-8').decode(res.bytes));
+    } catch (e) {
+      if (e && e.auth) showMsg('비밀번호가 올바르지 않습니다', 'err');
+      else if (e && e.unsupported) showMsg('이 브라우저는 압축 해제를 지원하지 않습니다. 최신 Chrome·Edge·Safari에서 열어 주세요.', 'err');
+      else if (e && e.net) showMsg('암호화 파일을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      else showMsg('잠금을 해제하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      if (typeof console !== 'undefined' && console.error) console.error('[lock]', e);
+      setBusy(false);
+      try { pwEl.focus(); if (pwEl.select) pwEl.select(); } catch (e1) {}
+    }
+  }
+
+  async function autoUnlock(saved) {
+    setBusy(true);
+    try {
+      var buf = await getAppBuf();
+      var peek = parseContainer(buf);
+      if (b64enc(peek.salt) !== saved.salt || peek.iterations !== saved.iter) throw new Error('stale key');
+      var res = await decryptContainer(buf, saved.key);
+      state.keyB64 = saved.key;
+      mount(new TextDecoder('utf-8').decode(res.bytes));
+    } catch (e) {
+      clearSaved();
+      setBusy(false);
+      showMsg('데이터가 새로 갱신되어 저장된 열쇠가 만료되었습니다. 비밀번호를 다시 입력해 주세요.', 'info');
+      try { pwEl.focus(); } catch (e1) {}
+      if (typeof console !== 'undefined' && console.error) console.error('[lock auto]', e);
+    }
+  }
+
+  function init() {
+    msgEl = $('msg'); pwEl = $('pw'); toggleEl = $('toggle'); rememberEl = $('remember'); openEl = $('open'); gateEl = $('gate');
+
+    toggleEl.addEventListener('click', function () {
+      var showing = pwEl.type === 'text';
+      pwEl.type = showing ? 'password' : 'text';
+      toggleEl.textContent = showing ? '표시' : '숨김';
+      toggleEl.setAttribute('aria-label', showing ? '비밀번호 표시' : '비밀번호 숨김');
+      toggleEl.setAttribute('aria-pressed', showing ? 'false' : 'true');
+      try { pwEl.focus(); } catch (e0) {}
+    });
+
+    gateEl.addEventListener('submit', function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      unlockWithPassword(pwEl.value, !!rememberEl.checked);
+    });
+
+    getAppBuf().catch(function () {});
+
+    var saved = loadSaved();
+    if (saved) { autoUnlock(saved); return; }
+    try { pwEl.focus(); } catch (e1) {}
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
