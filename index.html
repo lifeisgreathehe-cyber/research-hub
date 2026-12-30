@@ -94,14 +94,14 @@ button.primary:disabled { opacity: .65; cursor: default; }
 (function () {
   'use strict';
 
-  var BUILD = '20261230-5e551659';
+  var BUILD = '20261230-5e551659-34639';
   var MAGIC = 'RHUB1';
   var HEADER_LEN = 78;
   var TAG_LEN = 16;
   var SESSION_KEY = 'rhub_key_session_v1';
   var LOCAL_KEY = 'rhub_key_v1';
 
-  var state = { keyB64: null, busy: false };
+  var state = { keyB64: null, saltB64: null, busy: false };
   var appBuf = null;
 
   function $(id) { return document.getElementById(id); }
@@ -216,14 +216,45 @@ button.primary:disabled { opacity: .65; cursor: default; }
     if (!/^sub\/[A-Za-z0-9._-]+\.js$/.test(s)) throw new Error('bad sub path');
     var url = s.replace(/\.js$/, '.enc') + '?v=' + encodeURIComponent(BUILD);
     var buf = await fetchBytes(url);
-    var res = await decryptContainer(buf, state.keyB64);
-    return new TextDecoder('utf-8').decode(res.bytes);
+    var c = parseContainer(buf);
+    // 열쇠를 만든 빌드와 서버 파일의 salt 가 다르면 = 그 사이에 재배포(새 salt)가 있었다
+    if (state.saltB64 && b64enc(c.salt) !== state.saltB64) {
+      var se = new Error('stale build');
+      se.stale = true;
+      throw se;
+    }
+    try {
+      var res = await decryptContainer(buf, state.keyB64);
+      return new TextDecoder('utf-8').decode(res.bytes);
+    } catch (e0) {
+      if (e0 && e0.auth) {
+        var ae = new Error('stale key');
+        ae.stale = true;
+        throw ae;
+      }
+      throw e0;
+    }
+  }
+
+  // 오래된 열쇠로 열려 있던 탭: 한 번 새로고침해 새 index.html·app.enc 로 잠금 화면에서 다시 열게 한다.
+  // (새로고침하면 저장된 열쇠는 salt 불일치로 지워지고 '비밀번호를 다시 입력해 주세요' 안내가 뜬다)
+  function markStale() {
+    try {
+      var k = 'rhub_stale_at_v1';
+      var last = Number(sessionStorage.getItem(k) || 0) || 0;
+      var now = Date.now();
+      if (now - last < 20000) return false;   // 방금 새로고침했는데도 또 오래됐다면 무한 새로고침 방지
+      sessionStorage.setItem(k, String(now));
+    } catch (e0) {}
+    try { location.reload(); } catch (e1) {}
+    return true;
   }
 
   window.__HUB_CRYPTO = {
     build: BUILD,
     isUnlocked: function () { return !!state.keyB64; },
-    decryptSub: decryptSub
+    decryptSub: decryptSub,
+    markStale: markStale
   };
 
   function mount(htmlText) {
@@ -283,6 +314,8 @@ button.primary:disabled { opacity: .65; cursor: default; }
       var keyB64 = await deriveKeyB64(passKey, peek.salt, peek.iterations);
       var res = await decryptContainer(buf, keyB64);
       state.keyB64 = keyB64;
+      state.saltB64 = b64enc(res.c.salt);
+      try { sessionStorage.removeItem('rhub_stale_at_v1'); } catch (eS) {}
       saveSaved(keyB64, res.c, remember);
       mount(new TextDecoder('utf-8').decode(res.bytes));
     } catch (e) {
@@ -304,6 +337,7 @@ button.primary:disabled { opacity: .65; cursor: default; }
       if (b64enc(peek.salt) !== saved.salt || peek.iterations !== saved.iter) throw new Error('stale key');
       var res = await decryptContainer(buf, saved.key);
       state.keyB64 = saved.key;
+      state.saltB64 = saved.salt;
       mount(new TextDecoder('utf-8').decode(res.bytes));
     } catch (e) {
       clearSaved();
