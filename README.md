@@ -4,7 +4,7 @@
 (AES-256-GCM · PBKDF2-SHA256 · 클라이언트 측 복호화)
 
 - **주소:** https://lifeisgreathehe-cyber.github.io/research-hub/
-- **최근 배포:** 2026-12-31 · build `20261231-09808588-09708`
+- **최근 배포:** 2026-12-31 · build `20261231-09808588-10426`
 
 ## 파일
 - `index.html` — 잠금 화면. 입력한 비밀번호로 키를 파생해 브라우저 안에서만 `app.enc`를 복호화합니다.
